@@ -1,0 +1,12 @@
+{
+  "sections": {
+    "hero_fitment": {
+      "type": "hero-fitment",
+      "settings": {
+        "heading": "Find Parts for Your Vehicle",
+        "subheading": "Select your year, make, and model to discover compatible parts"
+      }
+    }
+  },
+  "order": ["hero_fitment"]
+}

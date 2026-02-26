@@ -1,0 +1,187 @@
+{% comment %} Car Part Global - Hero with Fitment Tool (homepage) {% endcomment %}
+{% assign api_url = section.settings.api_url | strip %}
+{% if api_url == blank %}{% assign api_url = settings.fitment_api_url | strip %}{% endif %}
+
+<style>
+  .cpgl-hero-fitment {
+    background: transparent;
+    color: #1f2937;
+    padding: 1rem;
+    position: relative;
+    z-index: 1;
+  }
+  .cpgl-hero-fitment__card {
+    max-width: 1040px;
+    margin: 0 auto;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    background: #fff;
+    color: #1f2937;
+  }
+  .cpgl-hero-fitment__body { padding: 1rem; }
+  .cpgl-fitment-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.65rem;
+    align-items: end;
+  }
+  .cpgl-fitment-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .cpgl-fitment-field label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #6b7280;
+    text-transform: uppercase;
+  }
+  .cpgl-fitment-field select {
+    width: 100%;
+    height: 42px;
+    padding: 0 0.7rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 0.95rem;
+    color: #111827;
+  }
+  .cpgl-fitment-field select:focus {
+    outline: none;
+    border-color: #cc1f2f;
+    box-shadow: 0 0 0 2px rgba(204, 31, 47, 0.15);
+  }
+  .cpgl-fitment-field select:disabled {
+    background: #f9fafb;
+    color: #9ca3af;
+    cursor: not-allowed;
+  }
+  .cpgl-fitment-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; }
+  .cpgl-btn {
+    height: 42px;
+    padding: 0 1rem;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .cpgl-btn--search { background: #111827; color: #fff; }
+  .cpgl-btn--search:hover:not(:disabled) { background: #000; }
+  .cpgl-btn--clear { background: #f3f4f6; color: #374151; }
+  .cpgl-btn--clear:hover { background: #e5e7eb; }
+  .cpgl-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .cpgl-fitment-status { margin-top: 0.45rem; color: #6b7280; font-size: 0.88rem; }
+  .cpgl-fitment-error {
+    margin-top: 0.55rem;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    border-radius: 6px;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.88rem;
+  }
+  .cpgl-fitment-results { margin-top: 1rem; border-top: 1px solid #e5e7eb; padding-top: 0.9rem; }
+  .cpgl-fitment-results ul { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+  .cpgl-fitment-results li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 0.92rem;
+  }
+  .cpgl-fitment-results li:last-child { border-bottom: none; }
+  .cpgl-fitment-results a { color: #cc1f2f; font-weight: 600; }
+  @media (max-width: 900px) {
+    .cpgl-fitment-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .cpgl-hero-fitment { padding: 0.6rem; }
+    .cpgl-fitment-row { grid-template-columns: 1fr; }
+    .cpgl-fitment-actions { width: 100%; }
+    .cpgl-btn { width: 100%; border-radius: 8px; }
+  }
+</style>
+
+<section class="cpgl-hero-fitment">
+  <div class="container">
+    <div class="cpgl-hero-fitment__card fitment-hero" x-data="fitmentSelector()" x-init="init()">
+      <div class="cpgl-hero-fitment__body">
+        <div class="cpgl-fitment-row">
+          <div class="cpgl-fitment-field">
+            <label for="hero-fitment-year">Year</label>
+            <select id="hero-fitment-year" x-model="year" @change="onYearChange()">
+              <option value="">Select year</option>
+              <template x-for="y in years" :key="y"><option :value="y" x-text="y"></option></template>
+            </select>
+          </div>
+          <div class="cpgl-fitment-field">
+            <label for="hero-fitment-make">Make</label>
+            <select id="hero-fitment-make" x-model="make" @change="onMakeChange()" :disabled="!year">
+              <option value="">Select make</option>
+              <template x-for="m in makes" :key="m.id"><option :value="m.name" x-text="m.name"></option></template>
+            </select>
+          </div>
+          <div class="cpgl-fitment-field">
+            <label for="hero-fitment-model">Model</label>
+            <select id="hero-fitment-model" x-model="model" @change="onModelChange()" :disabled="!make">
+              <option value="">Select model</option>
+              <template x-for="m in models" :key="m.id"><option :value="m.id" x-text="m.name"></option></template>
+            </select>
+          </div>
+          <div class="cpgl-fitment-actions">
+            <button type="button" class="cpgl-btn cpgl-btn--search" @click="findParts()" :disabled="loading || !canSearch">Find Parts</button>
+            <button type="button" class="cpgl-btn cpgl-btn--clear" @click="resetVehicle()">Clear</button>
+          </div>
+        </div>
+        <div x-show="loading" class="cpgl-fitment-status" x-cloak>Loading vehicle data...</div>
+        <div x-show="error" class="cpgl-fitment-error" x-text="error" x-cloak></div>
+        <div class="cpgl-fitment-results" x-show="products.length > 0" x-cloak>
+          <strong x-text="'Compatible parts (' + products.length + ')'"></strong>
+          <ul>
+            <template x-for="p in products" :key="p.part_number + '-' + (p.brand || '')">
+              <li>
+                <span x-text="p.part_number + ' - ' + (p.brand || '')"></span>
+                <a :href="p.shopify_handle ? '/products/' + p.shopify_handle : '#'" x-show="p.shopify_handle">View</a>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+document.addEventListener('alpine:init', () => {
+  Alpine.data('fitmentSelector', () => ({
+    apiUrl: '{{ api_url }}', year: '', make: '', model: '', baseVehicleId: null, vehicleId: null, years: [], makes: [], models: [], variants: [], products: [], loading: false, error: null,
+    get canSearch() { return (this.baseVehicleId || (this.model && parseInt(this.model,10))) && this.apiUrl; },
+    init() { if (!this.apiUrl) { this.error = 'Configure Fitment API URL.'; return; } this.fetchYears(); },
+    async fetch(u) { const r = await fetch(u); if (!r.ok) throw new Error('API failed'); return r.json(); },
+    async fetchYears() { try { this.loading = true; this.error = null; const d = await this.fetch(`${this.apiUrl}/years`); this.years = d.years || d.Years || d.data || []; } catch (e) { this.error = 'Could not load years.'; } finally { this.loading = false; } },
+    resetVehicle() { this.year = ''; this.make = ''; this.model = ''; this.baseVehicleId = null; this.makes = []; this.models = []; this.products = []; this.error = null; },
+    async onYearChange() { this.make = ''; this.model = ''; this.baseVehicleId = null; this.makes = []; this.models = []; this.products = []; if (!this.year) return; try { this.loading = true; const d = await this.fetch(`${this.apiUrl}/makes?year=${this.year}`); this.makes = d.makes || d.Makes || []; } catch (e) { this.error = 'Could not load makes.'; } finally { this.loading = false; } },
+    async onMakeChange() { this.model = ''; this.baseVehicleId = null; this.models = []; this.products = []; if (!this.make) return; try { this.loading = true; const d = await this.fetch(`${this.apiUrl}/models?year=${this.year}&make=${encodeURIComponent(this.make)}`); this.models = d.models || d.Models || []; } catch (e) { this.error = 'Could not load models.'; } finally { this.loading = false; } },
+    onModelChange() { this.baseVehicleId = this.model ? parseInt(this.model, 10) : null; this.products = []; },
+    async findParts() { this.baseVehicleId = this.model ? parseInt(this.model, 10) : null; if (!this.baseVehicleId || !this.apiUrl) return; try { this.loading = true; this.error = null; const d = await this.fetch(`${this.apiUrl}/products?base_vehicle_id=${this.baseVehicleId}`); this.products = d.products || d.Products || []; } catch (e) { this.error = 'Could not load parts.'; this.products = []; } finally { this.loading = false; } }
+  }));
+});
+</script>
+
+{% schema %}
+{
+  "name": "Hero with Fitment",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Find Parts for Your Vehicle" },
+    { "type": "textarea", "id": "subheading", "label": "Subheading", "default": "Select your year, make, and model to discover compatible parts" },
+    { "type": "text", "id": "api_url", "label": "Fitment API URL", "placeholder": "https://fitment.carpartglobal.com/api" }
+  ],
+  "presets": [{ "name": "Hero with Fitment" }]
+}
+{% endschema %}

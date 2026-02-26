@@ -1,0 +1,252 @@
+{% comment %}
+  CarPartGlobal Fitment Selector
+  Add to any page via theme customizer: Customize → Add section → Fitment Selector
+  API URL: set in section settings OR theme settings (Fitment API)
+{% endcomment %}
+{% assign api_url = section.settings.api_url | strip %}
+{% if api_url == blank %}{% assign api_url = settings.fitment_api_url | strip %}{% endif %}
+
+{%- style -%}
+  .fitment-selector {
+    --fitment-primary: {{ section.settings.primary_color | default: '#cc1f2f' }};
+    --fitment-primary-dark: #a81926;
+    --fitment-border: {{ section.settings.border_color | default: '#d7d9dc' }};
+    --fitment-text: #1d2329;
+    --fitment-muted: #6b7280;
+    --fitment-radius: {{ section.settings.border_radius | default: 6 }}px;
+    font-family: inherit;
+    max-width: {{ section.settings.max_width }}px;
+    margin: 0 auto 2rem;
+    padding: 0;
+  }
+  .fitment-selector__header {
+    background: var(--fitment-primary);
+    color: #fff;
+    border-radius: var(--fitment-radius) var(--fitment-radius) 0 0;
+    padding: 0.9rem 1.1rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .fitment-selector__body {
+    border: 1px solid var(--fitment-border);
+    border-top: none;
+    border-radius: 0 0 var(--fitment-radius) var(--fitment-radius);
+    background: #fff;
+    padding: 1rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  }
+  .fitment-selector__heading {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin: 0 0 0.9rem;
+    color: var(--fitment-text);
+  }
+  .fitment-selector__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+  }
+  .fitment-selector__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .fitment-selector__field label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--fitment-muted);
+  }
+  .fitment-selector select {
+    width: 100%;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--fitment-border);
+    border-radius: 4px;
+    font-size: 0.95rem;
+    color: var(--fitment-text);
+    background: #fff;
+    cursor: pointer;
+  }
+  .fitment-selector select:focus {
+    outline: none;
+    border-color: var(--fitment-primary);
+    box-shadow: 0 0 0 2px rgba(204, 31, 47, 0.15);
+  }
+  .fitment-selector select:disabled { opacity: 0.6; cursor: not-allowed; background: #f6f7f9; }
+  .fitment-selector__actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .fitment-selector__btn {
+    padding: 0.7rem 1.1rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+  }
+  .fitment-selector__btn--search { background: var(--fitment-primary); color: #fff; }
+  .fitment-selector__btn--search:hover:not(:disabled) { background: var(--fitment-primary-dark); }
+  .fitment-selector__btn--clear { background: #f3f4f6; color: #374151; }
+  .fitment-selector__btn--clear:hover { background: #e5e7eb; }
+  .fitment-selector__btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .fitment-selector__status {
+    font-size: 0.88rem;
+    color: var(--fitment-muted);
+    margin-top: 0.5rem;
+  }
+  .fitment-selector__error {
+    margin-top: 0.6rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 4px;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    background: #fef2f2;
+    font-size: 0.86rem;
+  }
+  .fitment-selector__selection {
+    margin-top: 0.8rem;
+    font-size: 0.88rem;
+    color: var(--fitment-muted);
+  }
+  .fitment-selector__selection strong { color: var(--fitment-text); }
+  .fitment-selector__results { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--fitment-border); }
+  .fitment-selector__results-title { font-weight: 700; margin-bottom: 0.75rem; color: var(--fitment-text); }
+  .fitment-selector__results-table { width: 100%; border-collapse: collapse; border: 1px solid var(--fitment-border); background: #fff; }
+  .fitment-selector__results-table th, .fitment-selector__results-table td { border: 1px solid var(--fitment-border); padding: 0.75rem 1rem; text-align: left; }
+  .fitment-selector__results-table th { background: #f5f5f5; font-weight: 600; }
+  .fitment-selector__results-table tr:hover td { background: #fafafa; }
+  .fitment-selector__results-table a { font-size: 0.85rem; color: var(--fitment-primary); text-decoration: none; padding: 0.35rem 0.75rem; border: 1px solid var(--fitment-primary); border-radius: 4px; }
+  .fitment-selector__results-table a:hover { background: var(--fitment-primary); color: #fff; }
+  .fitment-selector__pagination { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+  .fitment-selector__pagination button { padding: 0.4rem 0.8rem; border: 1px solid var(--fitment-border); background: #fff; cursor: pointer; border-radius: 4px; font-size: 0.9rem; }
+  .fitment-selector__pagination button:hover:not(:disabled) { background: var(--fitment-primary); color: #fff; border-color: var(--fitment-primary); }
+  .fitment-selector__pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .fitment-selector__pagination .page-info { font-size: 0.9rem; color: #666; }
+{%- endstyle -%}
+
+<div class="fitment-selector" x-data="fitmentSelector()" x-init="init()">
+  <div class="fitment-selector__header">Search By Vehicle</div>
+  <div class="fitment-selector__body">
+    {% if section.settings.heading != blank %}<h2 class="fitment-selector__heading">{{ section.settings.heading }}</h2>{% endif %}
+    <div class="fitment-selector__grid">
+      <div class="fitment-selector__field"><label for="fitment-year">Year</label>
+        <select id="fitment-year" x-model="year" @change="onYearChange()">
+          <option value="">Select year</option>
+          <template x-for="y in years" :key="y"><option :value="y" x-text="y"></option></template>
+        </select>
+      </div>
+      <div class="fitment-selector__field"><label for="fitment-make">Make</label>
+        <select id="fitment-make" x-model="make" @change="onMakeChange()" :disabled="!year">
+          <option value="">Select make</option>
+          <template x-for="m in makes" :key="m.id"><option :value="m.name" x-text="m.name"></option></template>
+        </select>
+      </div>
+      <div class="fitment-selector__field"><label for="fitment-model">Model</label>
+        <select id="fitment-model" x-model="model" @change="onModelChange()" :disabled="!make">
+          <option value="">Select model</option>
+          <template x-for="m in models" :key="m.id"><option :value="m.id" x-text="m.name" :data-base-id="m.id"></option></template>
+        </select>
+      </div>
+      {% if section.settings.show_variant %}
+      <div class="fitment-selector__field"><label for="fitment-variant">Variant</label>
+        <select id="fitment-variant" x-model="variant" @change="onVariantChange()" :disabled="!baseVehicleId">
+          <option value="">All variants</option>
+          <template x-for="v in variants" :key="v.id"><option :value="v.id" x-text="v.name" :data-vehicle-id="v.id"></option></template>
+        </select>
+      </div>
+      {% endif %}
+      <div class="fitment-selector__field"><label for="fitment-engine">Engine</label>
+        <select id="fitment-engine" x-model="engine" @change="onEngineChange()" :disabled="!baseVehicleId">
+          <option value="">All engines</option>
+          <template x-for="e in engines" :key="e.id"><option :value="e.id" x-text="e.name"></option></template>
+        </select>
+      </div>
+    </div>
+    <div class="fitment-selector__actions">
+      <button type="button" class="fitment-selector__btn fitment-selector__btn--search" @click="findParts()" :disabled="loading || !canSearch">Find Parts</button>
+      <button type="button" class="fitment-selector__btn fitment-selector__btn--clear" @click="resetVehicle()">Clear</button>
+    </div>
+    <div x-show="loading" class="fitment-selector__status" x-cloak>Loading vehicle data...</div>
+    <div x-show="error" class="fitment-selector__error" x-text="error" x-cloak></div>
+    <div class="fitment-selector__selection" x-show="year || make || model" x-cloak>
+      Selected: <strong x-text="[year, make, model].filter(Boolean).join(' ') || 'None'"></strong>
+    </div>
+    <div x-show="products.length > 0" class="fitment-selector__results" x-cloak>
+      <div class="fitment-selector__results-title" x-text="'Compatible parts (' + products.length + ')'"></div>
+      <table class="fitment-selector__results-table">
+        <thead><tr><th>Part Number</th><th>Brand</th><th>Action</th></tr></thead>
+        <tbody>
+          <template x-for="p in paginatedProducts" :key="p.part_number + '-' + (p.brand || '')">
+            <tr>
+              <td x-text="p.part_number"></td>
+              <td x-text="p.brand || ''"></td>
+              <td><a :href="getProductUrl(p)" x-show="p.shopify_handle" x-text="'View product'"></a><span x-show="!p.shopify_handle">—</span></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div x-show="totalPages > 1" class="fitment-selector__pagination">
+        <button @click="currentPage = 1" :disabled="currentPage === 1">First</button>
+        <button @click="currentPage = currentPage - 1" :disabled="currentPage === 1">Prev</button>
+        <span class="page-info" x-text="'Page ' + currentPage + ' of ' + totalPages"></span>
+        <button @click="currentPage = currentPage + 1" :disabled="currentPage >= totalPages">Next</button>
+        <button @click="currentPage = totalPages" :disabled="currentPage >= totalPages">Last</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('alpine:init', () => {
+  Alpine.data('fitmentSelector', () => ({
+    apiUrl: '{{ api_url }}',
+    year: '', make: '', model: '', variant: '', engine: '',
+    baseVehicleId: null, vehicleId: null, engineId: null,
+    years: [], makes: [], models: [], variants: [], engines: [], products: [],
+    loading: false, error: null, currentPage: 1, pageSize: 20,
+    get canSearch() { return this.baseVehicleId && this.apiUrl; },
+    get totalPages() { return Math.max(1, Math.ceil(this.products.length / this.pageSize)); },
+    get paginatedProducts() { const s = (this.currentPage - 1) * this.pageSize; return this.products.slice(s, s + this.pageSize); },
+    init() { if (!this.apiUrl) { this.error = 'Configure Fitment API URL in theme settings.'; return; } this.fetchYears(); },
+    async fetch(u) { const r = await fetch(u); if (!r.ok) throw new Error('API request failed'); return r.json(); },
+    async fetchYears() { try { this.loading = true; this.error = null; const d = await this.fetch(`${this.apiUrl}/years`); this.years = d.years || d.Years || d.data || []; } catch (e) { this.error = 'Could not load years. Is the Fitment API running?'; } finally { this.loading = false; } },
+    resetVehicle() { this.year = ''; this.make = ''; this.model = ''; this.variant = ''; this.engine = ''; this.baseVehicleId = null; this.vehicleId = null; this.engineId = null; this.makes = []; this.models = []; this.variants = []; this.engines = []; this.products = []; this.currentPage = 1; this.error = null; },
+    async onYearChange() { this.make = ''; this.model = ''; this.variant = ''; this.engine = ''; this.baseVehicleId = null; this.vehicleId = null; this.engineId = null; this.makes = []; this.models = []; this.variants = []; this.engines = []; this.products = []; if (!this.year) return; try { this.loading = true; const d = await this.fetch(`${this.apiUrl}/makes?year=${this.year}`); this.makes = d.makes || d.Makes || []; } catch (e) { this.error = 'Could not load makes.'; } finally { this.loading = false; } },
+    async onMakeChange() { this.model = ''; this.variant = ''; this.engine = ''; this.baseVehicleId = null; this.vehicleId = null; this.engineId = null; this.models = []; this.variants = []; this.engines = []; this.products = []; if (!this.make) return; try { this.loading = true; const d = await this.fetch(`${this.apiUrl}/models?year=${this.year}&make=${encodeURIComponent(this.make)}`); this.models = d.models || d.Models || []; } catch (e) { this.error = 'Could not load models.'; } finally { this.loading = false; } },
+    onModelChange() { const s = document.getElementById('fitment-model'); const o = s?.options[s.selectedIndex]; this.baseVehicleId = o ? parseInt(o.dataset.baseId || o.value || 0, 10) : null; this.variant = ''; this.engine = ''; this.vehicleId = null; this.engineId = null; this.variants = []; this.engines = []; this.products = []; if (this.baseVehicleId) { if ({{ section.settings.show_variant | json }}) this.fetchVariants(); this.fetchEngines(); } },
+    async fetchVariants() { if (!this.baseVehicleId) return; try { this.loading = true; const d = await this.fetch(`${this.apiUrl}/variants?base_vehicle_id=${this.baseVehicleId}`); this.variants = d.variants || d.Vehicles || []; } catch (e) { this.variants = []; } finally { this.loading = false; } },
+    async fetchEngines() { if (!this.baseVehicleId) return; try { const d = await this.fetch(`${this.apiUrl}/engines?base_vehicle_id=${this.baseVehicleId}`); this.engines = d.engines || []; } catch (e) { this.engines = []; } },
+    onVariantChange() { const s = document.getElementById('fitment-variant'); const o = s?.options[s.selectedIndex]; this.vehicleId = o ? parseInt(o.dataset.vehicleId || o.value || 0, 10) : null; },
+    onEngineChange() { const s = document.getElementById('fitment-engine'); this.engineId = s?.value ? parseInt(s.value, 10) : null; },
+    async findParts() { if (!this.canSearch) return; try { this.loading = true; this.error = null; this.currentPage = 1; let p; if (this.vehicleId) p = `vehicle_id=${this.vehicleId}` + (this.engineId ? `&engine_id=${this.engineId}` : ''); else if (this.engineId) p = `base_vehicle_id=${this.baseVehicleId}&engine_id=${this.engineId}`; else p = `base_vehicle_id=${this.baseVehicleId}`; const d = await this.fetch(`${this.apiUrl}/products?${p}`); this.products = d.products || d.Products || []; } catch (e) { this.error = 'Could not load parts.'; this.products = []; } finally { this.loading = false; } },
+    getProductUrl(p) { return p.shopify_handle ? `/products/${p.shopify_handle}` : '#'; }
+  }));
+});
+</script>
+
+{% schema %}
+{
+  "name": "Fitment Selector",
+  "tag": "section",
+  "class": "section-fitment",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Find Parts for Your Vehicle" },
+    { "type": "text", "id": "api_url", "label": "Fitment API URL (overrides theme)", "placeholder": "https://fitment.carpartglobal.com/api" },
+    { "type": "checkbox", "id": "show_variant", "label": "Show variant/engine dropdown", "default": true },
+    { "type": "range", "id": "max_width", "min": 400, "max": 1200, "step": 50, "unit": "px", "label": "Max width", "default": 800 },
+    { "type": "color", "id": "primary_color", "label": "Primary button color", "default": "#1a1a1a" },
+    { "type": "color", "id": "border_color", "label": "Border color", "default": "#d7d9dc" },
+    { "type": "range", "id": "border_radius", "min": 0, "max": 12, "step": 1, "unit": "px", "label": "Border radius", "default": 6 }
+  ],
+  "presets": [{ "name": "Fitment Selector" }]
+}
+{% endschema %}
